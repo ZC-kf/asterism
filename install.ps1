@@ -65,9 +65,9 @@ $RuleBody = @'
 ## 默认长任务技能：ai-project-stewardship（Asterism · 星群）
 
 - 开发 / 重构 / 清理 / 维护 / 跨多轮的长期任务：开工前先加载技能 `ai-project-stewardship`，读它的 `SKILL.md` 全文。
-- 项目里有 `docs/stewardship/STATUS-CARD.md` 就先读现状卡；没有就先体检（`scripts/stewardship_scan.py`）再按 Adopt 流程走。
-- 铁律：没有基线不开工 · 每轮一张工单（what / why / 禁区 / done）· 一轮一事一 commit · 验收者 ≠ 作者 · 只加不删 = 欠债 · 同一处两次不过就整块重写 · 规矩进工具不靠形容词。
-- Default long-task skill: load `ai-project-stewardship` (read its SKILL.md in full) before any multi-round development or cleanup work; read `docs/stewardship/STATUS-CARD.md` first when present.
+- 项目里有 `docs/stewardship/STATUS-CARD.md` / `VISION.md` 就先读现状卡和北极星；没有就先体检（`scripts/stewardship_scan.py`）再按 Adopt 流程走。
+- 铁律：没有基线不开工 · 每轮一张工单（what / why / 禁区 / done）· 一轮一事一 commit · 验收者 ≠ 作者 · 只加不删 = 欠债 · 同一处两次不过就整块重写 · 规矩进工具不靠形容词 · 北极星优先于直觉 · 少信 AI 自写单测（E2E 为准）。
+- Default long-task skill: load `ai-project-stewardship` (read its SKILL.md in full) before any multi-round development or cleanup work; read `docs/stewardship/STATUS-CARD.md` and `VISION.md` first when present.
 '@
 $Block = $MarkStart + "`n" + $RuleBody.TrimEnd() + "`n" + $MarkEnd
 

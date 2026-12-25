@@ -5,12 +5,13 @@
 
 ## Skill
 
-- [SKILL.md](skills/ai-project-stewardship/SKILL.md): 技能本体（Steward + Adopt 双模式、10 条铁律、Step 0–7）
-- [stewardship_scan.py](skills/ai-project-stewardship/scripts/stewardship_scan.py): 只读体检扫描（0–100 分 + P0/P1/P2 清单，MD/JSON，纯标准库）
-- [stewardship_embed.py](skills/ai-project-stewardship/scripts/stewardship_embed.py): 一键嵌入项目（报告 + 现状卡 + 验收 + AGENTS 维护段，幂等）
+- [SKILL.md](skills/ai-project-stewardship/SKILL.md): 技能本体（Steward + Adopt 双模式、13 条铁律、Step 0–7）
+- [stewardship_scan.py](skills/ai-project-stewardship/scripts/stewardship_scan.py): 只读体检扫描（0–100 分 + P0/P1/P2 清单 + 热点文件 / lint / E2E 检测，MD/JSON，纯标准库）
+- [stewardship_embed.py](skills/ai-project-stewardship/scripts/stewardship_embed.py): 一键嵌入项目（报告 + 现状卡 + 北极星 + 验收 + AGENTS 维护段，幂等）
 - [adopt-playbook.md](skills/ai-project-stewardship/references/adopt-playbook.md): 中途接管细则
+- [gates.md](skills/ai-project-stewardship/references/gates.md): 门禁配方（lint / 行数上限 / 热点 / CI 批处理）+ 成本体检 + 复盘提示词
 - [scan-metrics.md](skills/ai-project-stewardship/references/scan-metrics.md): 评分口径与已知局限
-- [templates/](skills/ai-project-stewardship/templates): 现状卡 / 工单 / 验收 / house rules
+- [templates/](skills/ai-project-stewardship/templates): 现状卡 / 北极星 / 工单 / 验收 / house rules
 
 ## Install
 
@@ -32,4 +33,4 @@
 - License: MIT
 - Repo: https://github.com/ZC-kf/asterism
 - Skill name (loaded by harnesses): ai-project-stewardship
-- Version: 2.1.1
+- Version: 2.2.0

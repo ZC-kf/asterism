@@ -30,8 +30,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-VERSION = "2.0.0"
-SCHEMA = 1
+VERSION = "2.2.0"
+SCHEMA = 2
 
 SKIP_DIRS = {
     ".git", ".hg", ".svn", ".venv", "venv", "env", "node_modules", "__pycache__",
@@ -54,6 +54,20 @@ SKIP_FILES = {
 MAX_READ_BYTES = 2_000_000
 DUP_WINDOW = 8
 DUP_MAX_LINES = 250_000
+
+LINT_CONFIG_NAMES = {
+    "eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", "eslint.config.ts",
+    "biome.json", "biome.jsonc", "ruff.toml", ".ruff.toml", ".flake8", ".pylintrc",
+    "pylintrc", ".golangci.yml", ".golangci.yaml", "golangci.yml", "golangci.yaml",
+    ".rubocop.yml", ".swiftlint.yml", "swiftlint.yml", ".stylelintrc",
+    ".stylelintrc.json", ".stylelintrc.js", ".stylelintrc.yml",
+    ".pre-commit-config.yaml", ".pre-commit-config.yml", "clippy.toml",
+    "phpstan.neon", "phpstan.neon.dist", "psalm.xml", ".solhint.json", "detekt.yml",
+    ".shellcheckrc", ".hadolint.yaml",
+}
+LINT_CFG_TOKENS = ("[tool.ruff", "[tool.flake8", "[flake8", "[tool.pylint", "[pylint",
+                   "[tool.mypy", "[mypy", "ruff check", "flake8", "pylint")
+E2E_TOKENS = ("e2e", "end2end", "end-to-end", "smoke", "acceptance")
 
 DATE_RE = re.compile(r"(?<!\d)20\d{2}[-/.年]\d{1,2}(?:[-/.月]\d{1,2})?")
 TODO_RE = re.compile(r"\b(TODO|FIXME|HACK|XXX)\b")
@@ -119,11 +133,66 @@ def _load_json(path: Path):
 # scan
 # ──────────────────────────────────────────────────────────────────────────────
 
+_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _collect_hot_files(root: Path, window: int = 60, top: int = 5) -> dict:
+    """Churn hotspots: files changed most often in the last *window* commits."""
+    rc, out, _ = _git(root, "log", "-n", str(window), "--name-only", "--pretty=format:%H")
+    if rc != 0 or not out:
+        return {"window": window, "commits": 0, "files": []}
+    blocks: list[set] = []
+    for line in out.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if _SHA_RE.match(s):
+            blocks.append(set())
+        elif blocks and Path(s).suffix.lower() in CODE_EXT:
+            blocks[-1].add(s)
+    counts: dict[str, int] = {}
+    for files in blocks:
+        for nm in files:
+            counts[nm] = counts.get(nm, 0) + 1
+    items = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:top]
+    return {
+        "window": window, "commits": len(blocks),
+        "files": [{"path": k, "commits": v} for k, v in items],
+    }
+
+
+def _detect_lint(root: Path) -> str | None:
+    """Return a lint/static-check config name when the repo has one (root-level heuristic)."""
+    try:
+        names = {e.name for e in root.iterdir() if e.is_file()}
+    except OSError:
+        return None
+    for n in sorted(names):
+        if n in LINT_CONFIG_NAMES or n.startswith(".eslintrc"):
+            return n
+    for cfg in ("pyproject.toml", "setup.cfg", "tox.ini"):
+        if cfg in names:
+            try:
+                txt = (root / cfg).read_text(encoding="utf-8", errors="ignore").lower()
+            except OSError:
+                continue
+            if any(tok in txt for tok in LINT_CFG_TOKENS):
+                return cfg
+    if "package.json" in names:
+        data = _load_json(root / "package.json")
+        if isinstance(data, dict):
+            scripts = data.get("scripts") or {}
+            if "eslintConfig" in data or any("lint" in str(k).lower() for k in scripts):
+                return "package.json"
+    return None
+
+
 def collect_git(root: Path) -> dict:
     g = {
         "is_repo": (root / ".git").exists(),
         "branch": None, "head": None, "last_commit": None, "dirty": None,
         "tags": [], "tag_count": 0, "baseline_tag": None, "remote": None,
+        "hot_window": 60, "hot_commits": 0, "hot_files": [],
     }
     if not g["is_repo"]:
         rc, out, _ = _git(root, "rev-parse", "--is-inside-work-tree")
@@ -148,6 +217,8 @@ def collect_git(root: Path) -> dict:
             break
     rc, out, _ = _git(root, "remote", "get-url", "origin")
     g["remote"] = _sanitize_remote(out) if rc == 0 and out else None
+    hot = _collect_hot_files(root)
+    g["hot_window"], g["hot_commits"], g["hot_files"] = hot["window"], hot["commits"], hot["files"]
     return g
 
 
@@ -170,6 +241,7 @@ def _find_doc(root: Path, names) -> str | None:
 def collect_docs(root: Path) -> dict:
     readme = _find_doc(root, ["README.md", "README_zh.md", "README.rst", "README.txt"])
     status_card = _find_doc(root, ["STATUS-CARD.md", "STATUS_CARD.md", "STATUSCARD.md"])
+    vision = _find_doc(root, ["VISION.md"])
     agents_file = _find_doc(root, ["AGENTS.md", ".hermes.md", "HERMES.md"])
     acceptance = _find_doc(root, ["ACCEPTANCE.md", "验收清单.md", "ACCEPTANCE.txt"])
     changelog = _find_doc(root, ["CHANGELOG.md", "CHANGES.md", "HISTORY.md"])
@@ -181,7 +253,7 @@ def collect_docs(root: Path) -> dict:
         except OSError:
             pass
     return {
-        "readme": readme, "status_card": status_card, "agents": agents_file,
+        "readme": readme, "status_card": status_card, "vision": vision, "agents": agents_file,
         "agents_mentions_stewardship": mentions, "acceptance": acceptance,
         "changelog": changelog,
     }
@@ -301,6 +373,9 @@ def scan_project(root: Path, max_lines: int = 300, top: int = 10) -> dict:
     code_lines = sum(f["lines"] for f in code_files)
     test_files = [f for f in code_files if f["test"]]
     test_lines = sum(f["lines"] for f in test_files)
+    e2e_files = [f for f in test_files
+                 if any(tok in f["path"].lower() for tok in E2E_TOKENS)]
+    lint_cfg = _detect_lint(root)
     comment_lines = sum(f["comment"] for f in code_files)
     dated = sum(f["dated"] for f in code_files)
     commented_code = sum(f["commented_code"] for f in code_files)
@@ -333,7 +408,9 @@ def scan_project(root: Path, max_lines: int = 300, top: int = 10) -> dict:
         "tests": {
             "test_files": len(test_files), "test_lines": test_lines,
             "ratio": round(test_lines / code_lines, 3) if code_lines else 0.0,
+            "e2e": len(e2e_files) > 0, "e2e_files": [f["path"] for f in e2e_files[:top]],
         },
+        "gates": {"lint": lint_cfg},
         "duplication": {
             "blocks": dup_blocks, "groups": dup_groups,
             "lines_est": dup_blocks * DUP_WINDOW, "analyzed_lines": dup_analyzed,
@@ -374,20 +451,24 @@ def compute_scores(m: dict) -> dict:
 
     docs = 0
     if d["status_card"]:
-        docs += 10
+        docs += 8
+    if d.get("vision"):
+        docs += 4
     if d["agents"]:
         docs += 5 if d["agents_mentions_stewardship"] else 3
     if d["readme"]:
-        docs += 5
+        docs += 3
     docs = min(20, docs)
 
     verification = 0
     if t["test_files"] >= 5:
-        verification = 15
+        verification = 12
     elif t["test_files"] >= 1:
-        verification = 10
+        verification = 8
     if t["test_files"] > 0 and t["ratio"] >= 0.03:
-        verification += 5
+        verification += 4
+    if m["gates"]["lint"]:
+        verification += 4
     verification = min(20, verification)
 
     pen = min(12, f["over_max_count"] * 4)
@@ -398,6 +479,9 @@ def compute_scores(m: dict) -> dict:
         pen += 2
     if dup["blocks"] > 0:
         pen += 4
+    hot = g.get("hot_files") or []
+    if hot and (g.get("hot_commits") or 0) >= 10 and hot[0]["commits"] / g["hot_commits"] >= 0.5:
+        pen += 3
     bloat = max(0, 20 - pen)
 
     hp = 0
@@ -423,6 +507,7 @@ def compute_scores(m: dict) -> dict:
 
 def build_findings(m: dict) -> list[dict]:
     g, d, t, f, c, dup = m["git"], m["docs"], m["tests"], m["files"], m["comments"], m["duplication"]
+    gates = m.get("gates") or {}
     out: list[dict] = []
 
     def add(fid, sev, title, evidence, fix):
@@ -452,6 +537,10 @@ def build_findings(m: dict) -> list[dict]:
         add("no-status-card", "P1", "没有现状卡：下一任模型只能读聊天记录",
             "未找到 STATUS-CARD.md（根 / docs / docs/stewardship）",
             "按 templates/status-card.md 写 ≤1 屏：目标 / 怎么跑 / 结构 / 禁区 / 已知坑 / 交接")
+    if not d.get("vision"):
+        add("no-vision", "P1", "没有北极星（VISION.md）：原则和禁区没写下来",
+            "未找到 VISION.md（根 / docs / docs/stewardship）",
+            "按 templates/vision.md 写 3–5 条原则 + 禁区 + 诱惑测试，每条指一次真实提交；审查改动时逐条对照")
     if not d["agents"] or not d["agents_mentions_stewardship"]:
         add("no-agents-rules", "P1", "项目里没有长期维护规则（AGENTS.md）",
             "未发现 AGENTS.md/.hermes.md，或其中未提 ai-project-stewardship",
@@ -460,6 +549,21 @@ def build_findings(m: dict) -> list[dict]:
         add("no-acceptance", "P1", "没有验收清单",
             "未找到 ACCEPTANCE.md / 验收清单.md",
             "按 templates/acceptance.md 写 5–10 条可判定的验收项（命令/输出/截图）")
+    if gates.get("lint") is None and f["code_files"] > 0:
+        add("no-lint-gate", "P2", "没有 lint / 静检配置：能确定性检查的还在靠 AI 自觉",
+            "根目录未发现 eslint / ruff / biome / golangci / rubocop / pre-commit 等配置",
+            "让 AI 配一套 lint 并把单文件行数上限写进去（保存/提交前自动跑）；见 references/gates.md")
+    if t["test_files"] > 0 and not t.get("e2e"):
+        add("no-e2e", "P2", "没有端到端（E2E）验收：只有单测时别全信 AI 自写的那份",
+            f"{t['test_files']} 个测试文件都不在 e2e / smoke / acceptance 命名下",
+            "补 1–2 条从用户入口走到尾的 E2E；单测挂了先分清是代码错还是测试错（AI 会顺手改测试让它过）")
+    hot = g.get("hot_files") or []
+    hot_commits = g.get("hot_commits") or 0
+    if hot and hot_commits >= 10 and hot[0]["commits"] / hot_commits >= 0.4:
+        add("hot-file", "P2",
+            f"热点文件 {hot[0]['path']}：近 {hot_commits} 次提交里被改 {hot[0]['commits']} 次",
+            "并行多线最容易在它上面撞车（改动越集中，冲突越贵）",
+            "重新评估模块边界并拆分，或把它冻成接口、单列工单 + 独立验收")
     if f["over_max_count"] > 0:
         add("over-max-files", "P1", f"{f['over_max_count']} 个文件超过 {m['limits']['max_lines']} 行",
             "；".join(f"{x['path']}({x['lines']})" for x in f["over_max"][:5]),
@@ -542,6 +646,11 @@ def render_markdown(m: dict) -> str:
     L.append(f"| 代码 | {f['code_files']} 个文件 / {f['code_lines']} 非空行 |")
     L.append(f"| 文档 | {f['doc_files']} 个文件 / {f['doc_lines']} 行 |")
     L.append(f"| 测试 | {t['test_files']} 个测试文件 / {t['test_lines']} 行（占代码 {t['ratio']:.1%}） |")
+    lint_cfg = (m.get("gates") or {}).get("lint")
+    L.append(f"| Lint / 静检 | {('`' + lint_cfg + '`') if lint_cfg else '**未发现配置**'} |")
+    e2e_files = t.get("e2e_files") or []
+    e2e_txt = ("有：" + "、".join(f"`{x}`" for x in e2e_files[:3])) if t.get("e2e") else "**未发现**"
+    L.append(f"| 端到端测试（E2E） | {e2e_txt} |")
     L.append(f"| 注释 | {c['comment_lines']} 行（{c['comment_ratio']:.1%}）· 含日期 {c['dated']} · 疑似注释代码 {c['commented_code']} · TODO {c['todo']} |")
     L.append(f"| 疑似重复 | {dup['blocks']} 个 {DUP_WINDOW} 行块（约 {dup['lines_est']} 行，{dup['groups']} 组） |")
     L.append("")
@@ -551,6 +660,7 @@ def render_markdown(m: dict) -> str:
     L.append("|---|---|")
     L.append(f"| README | {d['readme'] or '**缺**'} |")
     L.append(f"| 现状卡 STATUS-CARD | {d['status_card'] or '**缺**'} |")
+    L.append(f"| 北极星 VISION | {d.get('vision') or '**缺**'} |")
     L.append(f"| 项目规则 AGENTS/.hermes.md | {(d['agents'] or '**缺**')}{'（已提 stewardship）' if d['agents_mentions_stewardship'] else ''} |")
     L.append(f"| 验收清单 | {d['acceptance'] or '**缺**'} |")
     L.append(f"| CHANGELOG | {d['changelog'] or '—'} |")
@@ -580,9 +690,31 @@ def render_markdown(m: dict) -> str:
     if f.get("skipped_big"):
         L.append("跳过的超大文件（>2MB，未计入）：" + "，".join(f"`{x['path']}`" for x in f["skipped_big"]))
         L.append("")
+    hot = g.get("hot_files") or []
+    if hot:
+        L.append(f"## 改动热点（近 {g.get('hot_commits', 0)} 次提交）")
+        L.append("")
+        L.append("| 文件 | 被改次数 |")
+        L.append("|---|---:|")
+        for x in hot:
+            L.append(f"| `{x['path']}` | {x['commits']} |")
+        L.append("")
     if dup.get("capped"):
         L.append(f"> 重复检测达到 {DUP_MAX_LINES} 行上限后停止（结果偏保守）。")
         L.append("")
+
+    L.append("## 成本与效率体检（交给 AI 跑，扫描器不算这些）")
+    L.append("")
+    L.append("把下面三句依次丢给项目里的编程 AI：")
+    L.append("")
+    L.append("```text")
+    L.append("统计过去一个月我在这个代码库里所有会话的用量数据，按七天滑动窗口计算每个任务的中位成本，画成趋势图告诉我")
+    L.append("扫出仓库里超过 500 行的大文件和最近冲突最多的热点文件")
+    L.append("帮我给这个项目配一套 lint 自动检查规则，给每个代码文件加不超过 400 行的硬上限，并设成保存和提交前自动运行")
+    L.append("```")
+    L.append("")
+    L.append("> 中位成本哪一周突然抬升 = 代码开始变乱的先行信号。完整配方见技能内 `references/gates.md`。")
+    L.append("")
 
     p0 = [x for x in m["findings"] if x["severity"] == "P0"]
     if p0:

@@ -5,11 +5,12 @@
 做的事:
   1. 体检扫描  -> docs/stewardship/report-<date>.md / .json
   2. 现状卡    -> docs/stewardship/STATUS-CARD.md（缺才建，来自 templates/status-card.md）
-  3. 验收清单  -> docs/stewardship/ACCEPTANCE.md（缺才建）
-  4. 项目规则  -> 向 AGENTS.md（或已有 .hermes.md）追加维护段（带 marker，幂等）
-  5. 可选 --copy-skill  : 把技能复制到 <项目>/.agents/skills/ai-project-stewardship/
+  3. 北极星    -> docs/stewardship/VISION.md（缺才建，来自 templates/vision.md：原则 + 禁区）
+  4. 验收清单  -> docs/stewardship/ACCEPTANCE.md（缺才建）
+  5. 项目规则  -> 向 AGENTS.md（或已有 .hermes.md）追加维护段（带 marker，幂等）
+  6. 可选 --copy-skill  : 把技能复制到 <项目>/.agents/skills/ai-project-stewardship/
                           （Agent Skills 通用目录；Codex/Cursor/Gemini/OpenCode/Copilot/Hermes 等都会读）
-  6. 可选 --tag-baseline: git 仓库 + 工作区干净 + 无基线 tag 时，打 stewardship-baseline-<date>
+  7. 可选 --tag-baseline: git 仓库 + 工作区干净 + 无基线 tag 时，打 stewardship-baseline-<date>
 
 只用 Python 标准库（3.8+），跨平台。
 
@@ -33,7 +34,7 @@ except Exception:  # noqa: BLE001 — allows running via importlib from elsewher
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from stewardship_scan import scan_project, render_markdown, collect_git, BASELINE_TAG_RE
 
-VERSION = "2.0.0"
+VERSION = "2.2.0"
 MARK_START = "<!-- ai-project-stewardship:start -->"
 MARK_END = "<!-- ai-project-stewardship:end -->"
 
@@ -77,6 +78,18 @@ def _acceptance_text(project_name: str, date: str) -> str:
     )
 
 
+def _vision_text(project_name: str, date: str) -> str:
+    tpl = _read_template("vision.md")
+    if tpl:
+        return tpl.replace("<项目名>", project_name).replace("YYYY-MM-DD", date)
+    return (
+        f"# 北极星（VISION）— {project_name}\n\n"
+        f"> 更新：{date} ｜ 这个项目拒绝变成什么：原则 + 禁区。每条指一次真实提交。\n\n"
+        "## 一句话\n（待填）\n\n## 原则\n- P1 （待填）\n\n## 禁区\n- N1 （待填）\n\n"
+        "## 诱惑测试\n- T1 （待填） → 拒绝 / 接受\n"
+    )
+
+
 def _choose_agents_file(root: Path) -> Path:
     for name in (".hermes.md", "AGENTS.md", "agents.md"):
         p = root / name
@@ -85,18 +98,24 @@ def _choose_agents_file(root: Path) -> Path:
     return root / "AGENTS.md"
 
 
-def build_agents_block(date: str, report_rel: str, card_rel: str, acc_rel: str) -> str:
+def build_agents_block(date: str, report_rel: str, card_rel: str, acc_rel: str,
+                       vision_rel: str = "") -> str:
+    vision_line = (f"- 北极星（原则 + 禁区；改边界不明处先对照，越界就打回）：`{vision_rel}`\n"
+                   if vision_rel else "")
     return (
         f"{MARK_START}\n"
         "## 长期维护协议（ai-project-stewardship）\n\n"
         "> 本项目已嵌入长期维护制度。任何开发 / 优化 / 清理轮次开工前，先加载技能 `ai-project-stewardship`\n"
         "> （读它的 `SKILL.md` 全文即可；Hermes：`skill_view(name=\"ai-project-stewardship\")`）。\n\n"
         f"- 现状卡（每轮开工先读，≤1 屏）：`{card_rel}`\n"
+        f"{vision_line}"
         f"- 验收清单：`{acc_rel}`\n"
         f"- 最近体检：`{report_rel}`\n"
         "- 铁律：没有基线不开工 · 每轮一张工单（what / why / 禁区 / done）· 一轮一件事一 commit · "
-        "验收者≠作者 · 只加不删=欠债 · 同一处两次不过就整块重写 · 规矩进工具不靠形容词\n"
-        "- 模板与流程：技能内 `templates/round-brief.md`、`templates/house-rules.md`、`scripts/stewardship_scan.py`\n"
+        "验收者≠作者 · 只加不删=欠债 · 同一处两次不过就整块重写 · 规矩进工具不靠形容词 · "
+        "北极星优先 · 少信 AI 自写单测（E2E 为准）\n"
+        "- 模板与流程：技能内 `templates/round-brief.md`、`templates/house-rules.md`、"
+        "`references/gates.md`、`scripts/stewardship_scan.py`\n"
         f"{MARK_END}\n"
     )
 
@@ -163,10 +182,25 @@ def embed(root: Path, name: str | None = None, date: str | None = None,
     else:
         res["skipped"].append(f"status card exists: {existing_card}")
 
+    # 3b) vision (north star: principles + non-goals) — create only if missing
+    existing_vision = None
+    for rel in ("docs/stewardship/VISION.md", "VISION.md", "docs/VISION.md"):
+        if (root / rel).is_file():
+            existing_vision = rel
+            break
+    if existing_vision is None:
+        vision_path = docs_dir / "VISION.md"
+        vision_path.write_text(_vision_text(name, date), encoding="utf-8")
+        existing_vision = vision_path.relative_to(root).as_posix()
+        res["created"].append(existing_vision)
+        res["notes"].append("已创建北极星骨架：请填 3–5 条原则 + 禁区（每条指一次真实提交）")
+    else:
+        res["skipped"].append(f"vision exists: {existing_vision}")
+
     # 4) AGENTS block
     agents_path = _choose_agents_file(root)
     block = build_agents_block(date, report_md.relative_to(root).as_posix(),
-                               existing_card, existing_acc)
+                               existing_card, existing_acc, existing_vision)
     if agents_path.is_file():
         old = agents_path.read_text(encoding="utf-8", errors="ignore")
     else:

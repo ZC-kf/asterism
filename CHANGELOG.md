@@ -3,6 +3,23 @@
 All notable changes to **ai-project-stewardship** are documented here.
 The format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow semver.
 
+## [2.2.0] — 2026-12-25
+
+**北极星 · 门禁配方 · 成本体检 · E2E 底线**
+
+- 新增 `templates/vision.md`（北极星：原则 + 禁区 + 诱惑测试，每条指一次真实提交）；`stewardship_embed.py` 会自动建 `docs/stewardship/VISION.md` 骨架，并在 AGENTS.md 维护段里引用。
+- `stewardship_scan.py` v2.2.0：
+  - 文档维度改为 现状卡 +8 / 北极星 +4 / AGENTS +5 / README +3；
+  - 验证维度改为 测试数 +12 / 覆盖率比 +4 / **lint 配置 +4**；
+  - 防膨胀加入 **冲突热点文件**（近 60 次提交内单代码文件被改 ≥ 50% 扣 3 分）；
+  - 新增发现：`no-vision`(P1)、`no-lint-gate`(P2)、`no-e2e`(P2)、`hot-file`(P2)；
+  - 报告新增「改动热点」表 + 「成本与效率体检」三条提示词；JSON 新增 `docs.vision` / `gates.lint` / `tests.e2e*` / `git.hot_*`。
+- 新增 `references/gates.md`：lint / 单文件行数硬上限（eslint / pylint / pre-commit 片段）/ 冲突热点 / CI 批处理 / 平台宕机叫停 / 成本中位曲线 / 会话复盘（只减不增、人点头）/ E2E 底线。
+- 铁律 8 → 13 条：补 Adopt 先体检不动刀、分数是仪表、**北极星优先于直觉**、**少信 AI 自写的单测**、**成本也是仪表**。
+- `templates/acceptance.md` 加 E2E 与「测试可信」两条；`templates/house-rules.md` 扩到 13 条（门禁 / 北极星 / 成本 / 平台宕机叫停）。
+- `SKILL.md`：Step 2 改为「现状卡 + 北极星」；Step 7 节律加**复盘轮**与成本体检；新增「硬门禁」段；Red Flags / Pitfalls / Verification / 工具表同步。
+- `install.sh` / `install.ps1` 的全局规则段补北极星与两条新铁律；README 中英双语补 v2.2 表格行与十三条铁律速览；llms.txt 加 gates.md 与新模板。
+
 ## [2.1.1] — 2026-12-25
 
 **品牌中立清理（brand-neutral）**

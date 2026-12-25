@@ -29,7 +29,7 @@ takes "the long term" out of the model's head and welds it into the project.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-all%20harnesses-6b4fbb.svg)](INSTALL.md)
-[![Version](https://img.shields.io/badge/version-2.1.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)](CHANGELOG.md)
 
 ---
 
@@ -65,15 +65,21 @@ Longevity has to be externalized into a system:
 | Self-review | **Independent acceptance**: reviewer ≠ author; runnable evidence |
 | Add-only growth | **Budgets + subtraction rounds**: net-negative lines; comments only say why |
 | Patch-on-patch | **Two strikes → revert + whole-file rewrite** |
-| Rules as prose | **Hard gates**: AGENTS.md + hooks / lint / tests / permissions |
+| Rules as prose | **Hard gates**: AGENTS.md + hooks / lint / tests / permissions; recipes in `references/gates.md` |
+| Roaming boundaries | **North star**: `VISION.md` — principles + forbidden zones, checked item by item in review |
+| Giant files & collisions | **Hard line cap + churn hotspot files** (scan: the code file changed most in the last 60 commits) |
+| Creeping cost | **Median cost curve** (7-day sliding window): a sudden jump means the code just got messy |
+| Trusting AI-written unit tests | **E2E is the acceptance floor**; AI editing a test to make it pass = rejected |
 | Bloated context | Fresh sessions read only the status card + relevant files |
+
+**v2.2 additions:** north-star `VISION.md` (principles + forbidden zones + temptation tests), lint / hard line-cap / hotspot / CI-batching recipes in `references/gates.md`, median cost curve, E2E as the acceptance floor, a monthly retrospective round (rules may only shrink), and scanner checks for lint config, E2E and churn hotspots.
 
 ## Adopt mode (for projects already rotting)
 
 ```bash
 python skills/ai-project-stewardship/scripts/stewardship_scan.py . \
   --md docs/stewardship/report-$(date +%F).md
-# or one-shot embed: report + status card + acceptance + AGENTS section (idempotent)
+# or one-shot embed: report + status card + north star + acceptance + AGENTS section (idempotent)
 python skills/ai-project-stewardship/scripts/stewardship_embed.py . --copy-skill
 ```
 

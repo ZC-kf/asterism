@@ -18,7 +18,7 @@
 python scripts/stewardship_scan.py <项目> --md docs/stewardship/report-<date>.md --json docs/stewardship/report-<date>.json
 ```
 
-或一键嵌入（扫描 + 现状卡骨架 + 验收骨架 + AGENTS 维护段）：
+或一键嵌入（扫描 + 现状卡骨架 + 北极星骨架 + 验收骨架 + AGENTS 维护段）：
 
 ```bash
 python scripts/stewardship_embed.py <项目> --date <YYYY-MM-DD>
@@ -53,6 +53,7 @@ python scripts/stewardship_embed.py <项目> --date <YYYY-MM-DD>
 ### A3 建制度（半天内）
 
 - 现状卡：`templates/status-card.md` → `docs/stewardship/STATUS-CARD.md`（≤1 屏；**每段指着真实路径**）
+- 北极星：`templates/vision.md` → `docs/stewardship/VISION.md`（3–5 条原则 + 禁区 + 诱惑测试；每条指一次真实提交）
 - 验收清单：`templates/acceptance.md` → 已有 `docs/ACCEPTANCE.md` 就引用它
 - 项目规则：把 `templates/house-rules.md` 贴进 `AGENTS.md`（`stewardship_embed.py` 会自动写维护段）
 - 工单模板：`templates/round-brief.md`（下一轮开始每轮一份）
@@ -78,6 +79,7 @@ python scripts/stewardship_embed.py <项目> --date <YYYY-MM-DD>
 
 - 每轮：工单 → 施工 → 独立验收 → 交接四行（写回现状卡）。
 - 每 2 周或每 5–8 轮：一次**减法轮**（只删不加，净删 > 0）。
+- 每月：一次**复盘轮**（会话记录里同一问题 ≥2 次才改 AGENTS.md，只减不增，人点头）；看一次中位成本曲线（`references/gates.md`）。
 - 30 天后**复扫**同一套指标，对比分数与 P0/P1 数量；把 delta 写进交接。
 
 **完成判据**：复扫总分 ≥ 首次 +10，或 P0=0 且 P1 已有排期；此后按 Steward 常规轮次运行。
@@ -94,4 +96,5 @@ python scripts/stewardship_embed.py <项目> --date <YYYY-MM-DD>
 ## 与常规轮次的关系
 
 Adopt 是「入厂体检 + 搭制度」；完成后立刻切回 `SKILL.md` 的 Steward Procedure（Step 0–7）。
-Adopt 期间同样适用 8 条铁律；额外加两条：**先体检不动刀**、**分数是仪表不是目标**。
+Adopt 期间同样适用 13 条铁律；额外加两条：**先体检不动刀**、**分数是仪表不是目标**。
+补充条目：没有 lint 门禁 / E2E 的项目，排雷之后第一张『制度化』工单就是把它们补上（`references/gates.md`）。

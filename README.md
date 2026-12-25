@@ -33,7 +33,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-all%20harnesses-6b4fbb.svg)](INSTALL.md)
-[![Version](https://img.shields.io/badge/version-2.1.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)](CHANGELOG.md)
 
 ---
 
@@ -75,7 +75,7 @@
 
 ---
 
-## 解法：四个外置 + 八条铁律
+## 解法：四个外置 + 十三条铁律
 
 > **记忆外置、标准外置、门禁外置、删除外置。**
 
@@ -87,19 +87,28 @@
 | 自己审自己 | **独立验收**：验收者 ≠ 作者；证据可跑（测试 / 截图 / 回读） |
 | 只加不删、注释成灾 | **预算 + 减法轮**：净增行预算、注释只写 why、每 2 周一次只删不加 |
 | 同一处反复打补丁 | **两次不过 → 回滚 + 整块重写**（干净 spec 一次生成） |
-| 规矩靠嘴说 | **硬门禁**：AGENTS.md + hooks / lint / 测试 / 权限 |
+| 规矩靠嘴说 | **硬门禁**：AGENTS.md + hooks / lint / 测试 / 权限；配方见 `references/gates.md` |
+| 边界拍脑袋、越改越偏 | **北极星**：`VISION.md` 原则 + 禁区，审查时逐条对照 |
+| 大文件与撞车 | **行数硬上限 + 冲突热点文件**（扫描器算近 60 次提交被改最多的代码文件） |
+| 成本悄悄抬升 | **中位成本曲线**（7 天滑窗）：哪周抬头，回头查那周改了什么 |
+| 信了 AI 自写的单测 | **E2E 为验收底线**；发现 AI 改测试让它通过 = 打回 |
 | 上下文越积越乱 | 新会话只喂现状卡 + 相关文件；**过期即删** |
 
-### 八条铁律（速览）
+### 十三条铁律（速览）
 
 1. **没有基线不开工** —— 没有回滚点的「优化」不做
 2. **每轮一张工单** —— what / why / 禁区 / done
 3. **一轮一件事，一轮一 commit** —— 不顺手重构
-4. **验收者 ≠ 作者** —— 换干净会话 / 子 Agent 审
+4. **验收者 ≠ 作者** —— 换干净会话 / 子 Agent（最好换家模型）审
 5. **只加不删 = 欠债** —— 清理轮 KPI 是净删行数；注释只写 why
 6. **同一处两次不过 → 回滚 + 整块重写**
 7. **模型读什么由你给** —— 只喂现状卡 + 相关文件，不拖旧对话
 8. **规矩进工具** —— lint / hook / 测试 / 权限，不靠形容词
+9. **Adopt 先体检不动刀** —— 止血轮禁止改业务代码
+10. **分数是仪表不是目标** —— 以证据为准
+11. **北极星优先于直觉** —— 边界不清先看 `VISION.md` 的原则 / 禁区，冲突就停手
+12. **少信 AI 自写的单测** —— 以 E2E 为验收底线；改测试让它通过 = 打回
+13. **成本也是仪表** —— 每任务中位成本突然抬升 = 代码开始变乱的先行信号
 
 ---
 
@@ -112,7 +121,7 @@
 python skills/ai-project-stewardship/scripts/stewardship_scan.py . \
   --md docs/stewardship/report-$(date +%F).md
 
-# 或者一键嵌入：体检报告 + 现状卡 + 验收骨架 + AGENTS 维护段（幂等）
+# 或者一键嵌入：体检报告 + 现状卡 + 北极星 + 验收骨架 + AGENTS 维护段（幂等）
 python skills/ai-project-stewardship/scripts/stewardship_embed.py . --copy-skill
 ```
 
@@ -170,17 +179,19 @@ python skills/ai-project-stewardship/scripts/stewardship_embed.py . --copy-skill
 
 ```
 skills/ai-project-stewardship/    # 技能本体（整个目录可直接拷贝安装）
-├── SKILL.md                      # 主技能：Steward + Adopt 双模式、10 条铁律、Step 0–7
+├── SKILL.md                      # 主技能：Steward + Adopt 双模式、13 条铁律、Step 0–7
 ├── scripts/
-│   ├── stewardship_scan.py       # 体检扫描：0–100 分 + P0/P1/P2 发现（MD/JSON）
+│   ├── stewardship_scan.py       # 体检扫描：0–100 分 + P0/P1/P2 发现 + 热点 / lint / E2E 检测（MD/JSON）
 │   └── stewardship_embed.py      # 一键嵌入项目（幂等）
 ├── templates/
 │   ├── status-card.md            # 一页现状卡
+│   ├── vision.md                 # 北极星：原则 + 禁区 + 诱惑测试
 │   ├── round-brief.md            # 轮次工单 + 收工回执
-│   ├── acceptance.md             # 验收清单
+│   ├── acceptance.md             # 验收清单（含 E2E 底线）
 │   └── house-rules.md            # 可贴进 AGENTS.md 的 house rules
 └── references/
     ├── adopt-playbook.md         # 中途接管细则
+    ├── gates.md                  # 门禁配方：lint / 行数上限 / 热点 / CI 批处理 + 成本 + 复盘提示词
     └── scan-metrics.md           # 评分口径与已知局限
 
 docs/pain-points.md               # 痛点长文：为什么 AI 项目会越改越差

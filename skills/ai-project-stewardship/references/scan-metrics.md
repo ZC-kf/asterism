@@ -29,18 +29,21 @@ python scripts/stewardship_scan.py <PROJECT> [--md PATH] [--json PATH] [--max-li
 
 | 项 | 分 |
 |---|---:|
-| 现状卡（STATUS-CARD.md，根 / docs / docs/stewardship） | +10 |
+| 现状卡（STATUS-CARD.md，根 / docs / docs/stewardship） | +8 |
+| 北极星 VISION.md（原则 + 禁区） | +4 |
 | AGENTS.md / .hermes.md 存在（提到 stewardship +5，否则 +3） | +5 |
-| README | +5 |
+| README | +3 |
 
 ### 3. 验证（20）
 
 | 项 | 分 |
 |---|---:|
-| 测试文件 ≥ 5 | +15（1–4 个 +10；0 个 0） |
-| 测试行数 / 代码行数 ≥ 3% | +5 |
+| 测试文件 ≥ 5 | +12（1–4 个 +8；0 个 0） |
+| 测试行数 / 代码行数 ≥ 3% | +4 |
+| 有 lint / 静检配置（eslint / ruff / biome / golangci / rubocop / pre-commit 等根目录配置） | +4 |
 
 测试文件识别：路径含 `test/tests/__tests__/spec`，或文件名匹配 `test_*` / `*_test.*` / `*.test.*` / `*.spec.*`。
+E2E 识别：测试文件路径里含 `e2e` / `smoke` / `acceptance`（只用于发现提示，不加分）。
 
 ### 4. 防膨胀（20）
 
@@ -51,6 +54,7 @@ python scripts/stewardship_scan.py <PROJECT> [--md PATH] [--json PATH] [--max-li
 | 超过 `--max-lines`（默认 300）的文件：每个 -4（上限 -12） | ≤ -12 |
 | 最大文件 > 1000 行 -4；> 600 行 -2 | ≤ -4 |
 | 疑似重复块（8 行滑窗重复，启发式） | -4 |
+| 热点文件：近 60 次提交内单个代码文件被改 ≥ 50% 的提交 | -3 |
 
 重复检测在分析 250,000 行后停止（结果偏保守，JSON 里 `duplication.capped=true`）。
 
@@ -85,6 +89,7 @@ python scripts/stewardship_scan.py <PROJECT> [--md PATH] [--json PATH] [--max-li
 | dirty-worktree | P0/P1 | 未提交改动 > 20 项 / 1–20 项 |
 | no-tests | P0 | 测试文件 = 0 |
 | no-status-card | P1 | 无现状卡 |
+| no-vision | P1 | 无北极星 VISION.md |
 | no-agents-rules | P1 | 无 AGENTS/.hermes.md 或未提 stewardship |
 | no-acceptance | P1 | 无验收清单 |
 | over-max-files | P1 | 有文件超 `--max-lines` |
@@ -92,6 +97,9 @@ python scripts/stewardship_scan.py <PROJECT> [--md PATH] [--json PATH] [--max-li
 | dated-comments | P1 | 注释含日期 |
 | commented-code | P1 | 注释里疑似代码 |
 | duplicates | P1 | 重复 8 行块 > 0 |
+| no-lint-gate | P2 | 有代码但根目录无 lint / 静检配置 |
+| no-e2e | P2 | 有测试文件但无 e2e / smoke / acceptance 命名 |
+| hot-file | P2 | 近 60 次提交里某代码文件被改 ≥ 40% 的提交（≥10 次提交才判） |
 | comment-heavy | P2 | 注释占比 > 30% |
 | todo-high | P2 | TODO 密度 > 2/KLOC |
 | no-readme | P2 | 无 README |
@@ -103,6 +111,9 @@ python scripts/stewardship_scan.py <PROJECT> [--md PATH] [--json PATH] [--max-li
 - **语言覆盖有限**：注释识别主要覆盖 py/js/ts/go/rs/java/c/cpp/cs/php/rb/sql/html/css/sh/ps1/bat 等。
 - **单文件 2 MB 上限**：超大文件（数据、生成物）只记录不统计。
 - **不判断「对不对」**：只测维护制度缺口，不评估功能/安全/性能。
+- **热点只看近 60 次提交、只看代码扩展名**：文档反复改动（验收清单 / CHANGELOG）不算热点。
+- **lint 配置只看根目录**：嵌套子项目的 lint 配置可能漏判；`package.json` 只看 `eslintConfig` 或含 `lint` 的 script。
+- **成本**：中位成本曲线要交给编程 AI 去统计（报告里附了提示词），扫描器不算。
 
 ## 想改阈值？
 
