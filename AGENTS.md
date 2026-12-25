@@ -31,7 +31,7 @@ python skills/ai-project-stewardship/scripts/stewardship_embed.py . --copy-skill
 ./install.sh --project
 ```
 
-幂等产出：`docs/stewardship/{report-<date>.md|json, STATUS-CARD.md, ACCEPTANCE.md}`、
+幂等产出：`docs/stewardship/{report-<date>.md|json, STATUS-CARD.md, VISION.md, ACCEPTANCE.md}`、
 `AGENTS.md` 维护段（`<!-- ai-project-stewardship:start -->` 包裹）、`.agents/skills/ai-project-stewardship/`。
 
 ## 装完验证

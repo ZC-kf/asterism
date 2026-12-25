@@ -91,6 +91,7 @@ python skills/ai-project-stewardship/scripts/stewardship_embed.py <项目> --cop
 ```
 <项目>/docs/stewardship/report-<date>.md|json   # 体检报告（0–100 + P0/P1/P2）
 <项目>/docs/stewardship/STATUS-CARD.md          # 现状卡（缺才建）
+<项目>/docs/stewardship/VISION.md               # 北极星：原则 + 禁区（缺才建）
 <项目>/docs/stewardship/ACCEPTANCE.md           # 验收清单（缺才建）
 <项目>/AGENTS.md（或已有 .hermes.md）           # 维护段（marker 包裹）
 <项目>/.agents/skills/ai-project-stewardship/   # 项目级技能副本（--copy-skill）
@@ -106,7 +107,7 @@ python skills/ai-project-stewardship/scripts/stewardship_embed.py <项目> --cop
 | 自动发现 | harness 启动时扫技能目录，按 `description` 判断何时加载（所有 Agent Skills harness 共通） |
 | 全局规则 | `install.sh` 写的规则段：所有会话、任何任务，开发/清理/长任务开工前先读 `SKILL.md` |
 | Hermes 特化 | `skills.auto_load` → 每个新会话全量注入技能正文 |
-| 项目级 | `docs/stewardship/STATUS-CARD.md` + `AGENTS.md` 维护段 |
+| 项目级 | `docs/stewardship/STATUS-CARD.md` + `VISION.md` + `AGENTS.md` 维护段 |
 | 按项目自适应 | 技能内 Adopt 模式：进项目先 `stewardship_scan.py` 体检 → 按 P0/P1/P2 对症处理 |
 
 ## 卸载 / 更新
