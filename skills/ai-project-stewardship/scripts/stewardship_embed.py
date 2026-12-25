@@ -34,7 +34,7 @@ except Exception:  # noqa: BLE001 — allows running via importlib from elsewher
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from stewardship_scan import scan_project, render_markdown, collect_git, BASELINE_TAG_RE
 
-VERSION = "2.2.0"
+VERSION = "2.2.1"
 MARK_START = "<!-- ai-project-stewardship:start -->"
 MARK_END = "<!-- ai-project-stewardship:end -->"
 

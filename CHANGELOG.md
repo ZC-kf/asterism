@@ -3,6 +3,14 @@
 All notable changes to **ai-project-stewardship** are documented here.
 The format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow semver.
 
+## [2.2.1] — 2026-12-25
+
+**补齐产出清单 + 发布整包**
+
+- `AGENTS.md` / `INSTALL.md` 的幂等产出清单补上 `docs/stewardship/VISION.md`（项目级生效表同步）。
+- 发布附件首次提供**完整技能包**下载：`ai-project-stewardship-2.2.1.zip`（整个 `skills/ai-project-stewardship/` 目录：SKILL.md + scripts + templates + references，解压即用）。
+- 版本号同步：SKILL.md / 两个脚本 / README badge / llms.txt。
+
 ## [2.2.0] — 2026-12-25
 
 **北极星 · 门禁配方 · 成本体检 · E2E 底线**

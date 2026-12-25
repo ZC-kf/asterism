@@ -1,7 +1,7 @@
 ---
 name: ai-project-stewardship
 description: "Use when 项目长期开发或长任务越改越乱：基线+制度+交接+减法轮。"
-version: 2.2.0
+version: 2.2.1
 author: 辰辰, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
